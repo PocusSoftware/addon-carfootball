@@ -46,20 +46,25 @@ lib.onClient(lib.CLIENT_EVENT.ROCKET_CELEBRATE_GOAL, function(payload)
     end
 end)
 
-CreateThread(function()
-    while not NetworkIsSessionStarted() do
-        Wait(100)
+local requested = false
+local function releaseField()
+    if not requested then return end
+    requested = false
+    RemoveIpl(FIELD.ipl)
+end
+
+lib.onCache('game', function(game)
+    if not game or game.mode ~= 'carfootball' then
+        releaseField()
+    elseif not requested and not IsIplActive(FIELD.ipl) then
+        RequestIpl(FIELD.ipl)
+        requested = true
     end
-    if IsIplActive(FIELD.ipl) then
-        RemoveIpl(FIELD.ipl)
-        Wait(500)
-    end
-    RequestIpl(FIELD.ipl)
 end)
 
 AddEventHandler('onResourceStop', function(resource)
     if resource ~= lib.cache.resource then return end
 
     effects.stopAll()
-    RemoveIpl(FIELD.ipl)
+    releaseField()
 end)
